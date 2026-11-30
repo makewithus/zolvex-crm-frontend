@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useFinancialReport, useGSTReport } from '../hooks/useReports';
 import { ReportFilters } from '../api/reports.api';
@@ -10,13 +10,6 @@ import { useServices } from '@/features/services/hooks/useServices';
 
 const formatCurrency = (val: number) =>
   `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-
-const PRESETS = [
-  { label: 'All Time', start: '', end: '' },
-  { label: 'Last 7 Days', start: subDays(new Date(), 7).toISOString(), end: new Date().toISOString() },
-  { label: 'Last 30 Days', start: subDays(new Date(), 30).toISOString(), end: new Date().toISOString() },
-  { label: 'Last 90 Days', start: subDays(new Date(), 90).toISOString(), end: new Date().toISOString() },
-];
 
 const SummaryCard = ({
   title, value, sub, icon: Icon, color, bg, loading
@@ -44,13 +37,23 @@ export const FinancialReport: React.FC = () => {
   const [preset, setPreset] = useState(0);
   const [serviceId, setServiceId] = useState<string>('');
 
+  const presets = useMemo(() => {
+    const now = new Date();
+    return [
+      { label: 'All Time', start: '', end: '' },
+      { label: 'Last 7 Days', start: subDays(now, 7).toISOString(), end: now.toISOString() },
+      { label: 'Last 30 Days', start: subDays(now, 30).toISOString(), end: now.toISOString() },
+      { label: 'Last 90 Days', start: subDays(now, 90).toISOString(), end: now.toISOString() },
+    ];
+  }, []);
+
   // Load services for the filter dropdown — data shape: ServicesResponse { data: Service[] }
   const { data: servicesData } = useServices();
   const services: { id: string; name: string }[] = servicesData?.data ?? [];
 
   const filters: ReportFilters = {
-    start_date: PRESETS[preset].start || undefined,
-    end_date: PRESETS[preset].end || undefined,
+    start_date: presets[preset].start || undefined,
+    end_date: presets[preset].end || undefined,
     service_id: serviceId || undefined,  // undefined = no filter = all services unchanged
   };
 
@@ -95,7 +98,7 @@ export const FinancialReport: React.FC = () => {
           </div>
           {/* Date Presets */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded">
-            {PRESETS.map((p, i) => (
+            {presets.map((p, i) => (
               <button
                 key={i}
                 onClick={() => setPreset(i)}

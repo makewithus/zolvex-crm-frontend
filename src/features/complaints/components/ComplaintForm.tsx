@@ -10,7 +10,7 @@
  * Always POSTs to POST /v1/complaints.
  * Backend always sets status = Open.
  */
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiClient as api } from '@/lib/axios';
@@ -35,6 +35,19 @@ interface Props {
 }
 
 export function ComplaintForm({ open, onClose, prefilledCustomerId, prefilledJobId }: Props) {
+  if (!open) return null;
+  return (
+    <ComplaintFormInner
+      key={`${prefilledCustomerId || ''}-${prefilledJobId || ''}`}
+      open={open}
+      onClose={onClose}
+      prefilledCustomerId={prefilledCustomerId}
+      prefilledJobId={prefilledJobId}
+    />
+  );
+}
+
+function ComplaintFormInner({ open, onClose, prefilledCustomerId, prefilledJobId }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -48,12 +61,6 @@ export function ComplaintForm({ open, onClose, prefilledCustomerId, prefilledJob
   const [customerSearch, setCustomerSearch] = useState('');
   const [jobSearch, setJobSearch] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  // Sync if caller changes prefill props when modal re-opens
-  useEffect(() => {
-    setCustomerId(prefilledCustomerId || '');
-    setJobId(prefilledJobId || '');
-  }, [prefilledCustomerId, prefilledJobId, open]);
 
   // ── Customers ──────────────────────────────────────────────────────────────
   const { data: customersData } = useQuery({

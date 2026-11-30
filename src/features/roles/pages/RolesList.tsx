@@ -69,7 +69,7 @@ const PermissionMatrix = ({ roleName }: { roleName: string }) => {
                 // Simplified CRUD mapping for visual matrix
                 let canCreate = canView && roleName !== 'Technician';
                 let canEdit = canView;
-                let canDelete = isSuperAdmin;
+                const canDelete = isSuperAdmin;
 
                 if (mod.id === 'reports' || mod.id === 'dashboard') {
                    canCreate = false;

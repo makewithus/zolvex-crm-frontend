@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, Send, CheckCircle2, FileText, Activity, CreditCard } from 'lucide-react';
 import { RecordPaymentDialog } from '../../payments/components/RecordPaymentDialog';
+import { ConfirmDialog } from '@/components/ui-custom/ConfirmDialog';
 
 export const InvoiceDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -17,6 +18,7 @@ export const InvoiceDetail: React.FC = () => {
   const { mutate: downloadPdf, isPending: isDownloading } = useDownloadPdf();
   const { data: user } = useCurrentUser();
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = React.useState(false);
+  const [isIssueConfirmOpen, setIsIssueConfirmOpen] = React.useState(false);
 
   if (isLoading) {
     return (
@@ -39,13 +41,11 @@ export const InvoiceDetail: React.FC = () => {
     );
   }
 
-  const canIssue = ['Super Admin', 'Finance', 'City Manager'].includes(user?.role.name || '') && invoice.status === 'Draft';
+  const canIssue = ['Super Admin', 'City Manager'].includes(user?.role.name || '') && invoice.status === 'Draft';
   const canRecordPayment = ['Super Admin', 'Finance', 'City Manager'].includes(user?.role.name || '') && invoice.status === 'Issued' && Number(invoice.balance_due) > 0;
 
   const handleIssue = () => {
-    if (window.confirm('Are you sure you want to issue this invoice? It will become immutable.')) {
-      updateStatus({ id: invoice.id, status: 'Issued' });
-    }
+    setIsIssueConfirmOpen(true);
   };
 
   const handleDownload = () => {
@@ -270,6 +270,20 @@ export const InvoiceDetail: React.FC = () => {
           invoice={invoice}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={isIssueConfirmOpen}
+        onClose={() => setIsIssueConfirmOpen(false)}
+        onConfirm={() => {
+          updateStatus({ id: invoice.id, status: 'Issued' }, {
+            onSuccess: () => setIsIssueConfirmOpen(false),
+          });
+        }}
+        title="Issue Invoice"
+        description="Are you sure you want to issue this invoice? Once issued, its line items and tax totals become immutable."
+        confirmText="Issue Invoice"
+        isPending={isUpdating}
+      />
     </div>
   );
 };

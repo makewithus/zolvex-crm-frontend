@@ -1,10 +1,11 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import * as paymentApi from '../api/payment.api';
 
-export const usePayments = (filters?: { invoice_id?: string; customer_id?: string }) => {
+export const usePayments = (filters?: { invoice_id?: string; customer_id?: string }, enabled = true) => {
   return useQuery({
     queryKey: ['payments', filters],
     queryFn: () => paymentApi.getPayments(filters),
+    enabled,
   });
 };
 

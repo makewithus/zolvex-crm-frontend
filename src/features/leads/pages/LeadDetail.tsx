@@ -17,14 +17,14 @@ import { useLead, useAddLeadNote, useUpdateLead, useLostReasons, useCreateLostRe
 import { LeadStatus } from '../types/lead.types';
 import { ConvertLeadDialog } from '@/features/bookings/components/ConvertLeadDialog';
 import { toast } from 'sonner';
-import { useUsers } from '@/features/users/hooks/useUsers';
+import { useAssignableUsers } from '@/features/users/hooks/useUsers';
 
 export const LeadDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: leadResponse, isLoading } = useLead(id || '');
   const lead = leadResponse?.data;
-  const { data: usersResponse } = useUsers();
+  const { data: usersResponse } = useAssignableUsers();
   const users = usersResponse?.data || [];
   
   const { data: lostReasonsResponse } = useLostReasons();

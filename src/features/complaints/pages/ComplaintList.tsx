@@ -53,9 +53,8 @@ export default function ComplaintList() {
     }
   });
 
-  const list: any[] = Array.isArray(complaints) ? complaints : [];
-
   const filteredList = useMemo(() => {
+    const list: any[] = Array.isArray(complaints) ? complaints : [];
     if (!searchQuery.trim()) return list;
     const q = searchQuery.toLowerCase();
     return list.filter((c: any) =>
@@ -64,7 +63,7 @@ export default function ComplaintList() {
       c.customer?.phone?.includes(q) ||
       c.subject?.toLowerCase().includes(q)
     );
-  }, [list, searchQuery]);
+  }, [complaints, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredList.length / limit));
   const paged = filteredList.slice((page - 1) * limit, page * limit);

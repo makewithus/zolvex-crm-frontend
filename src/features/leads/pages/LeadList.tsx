@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FilterPopover, FilterState } from '@/components/ui-custom/FilterPopover';
 import { useLeads } from '../hooks/useLeads';
 import { formatEnumLabel } from '@/lib/utils';
@@ -15,9 +15,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 export const LeadList = () => {
   const { data: leadsResponse, isLoading } = useLeads();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlStatus = searchParams.get('status') || '';
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<FilterState>({});
+
+  const effectiveFilters = useMemo<FilterState>(
+    () => ({
+      ...filters,
+      ...(urlStatus && !filters.status ? { status: urlStatus } : {}),
+    }),
+    [filters, urlStatus]
+  );
 
   const filteredLeads = useMemo(() => {
     let leads = leadsResponse?.data || [];
@@ -32,22 +42,22 @@ export const LeadList = () => {
     }
 
     // Apply Filters
-    if (filters.city_id) leads = leads.filter((l: any) => l.city_id === filters.city_id);
-    if (filters.service_id) leads = leads.filter((l: any) => l.service_id === filters.service_id);
-    if (filters.status) leads = leads.filter((l: any) => l.status === filters.status);
+    if (effectiveFilters.city_id) leads = leads.filter((l: any) => l.city_id === effectiveFilters.city_id);
+    if (effectiveFilters.service_id) leads = leads.filter((l: any) => l.service_id === effectiveFilters.service_id);
+    if (effectiveFilters.status) leads = leads.filter((l: any) => l.status === effectiveFilters.status);
     
-    if (filters.date_from || filters.date_to) {
+    if (effectiveFilters.date_from || effectiveFilters.date_to) {
       leads = leads.filter((l: any) => {
         const createdStr = l.history?.find((h: any) => h.to_stage === 'New')?.changed_at || l.created_at;
         if (!createdStr) return true; // keep if no date (fallback)
         const created = new Date(createdStr).getTime();
         
         let pass = true;
-        if (filters.date_from) {
-          pass = pass && created >= new Date(filters.date_from).getTime();
+        if (effectiveFilters.date_from) {
+          pass = pass && created >= new Date(effectiveFilters.date_from).getTime();
         }
-        if (filters.date_to) {
-          const toDate = new Date(filters.date_to);
+        if (effectiveFilters.date_to) {
+          const toDate = new Date(effectiveFilters.date_to);
           toDate.setDate(toDate.getDate() + 1); // include the whole day
           pass = pass && created < toDate.getTime();
         }
@@ -56,7 +66,7 @@ export const LeadList = () => {
     }
 
     return leads;
-  }, [leadsResponse, searchQuery, filters]);
+  }, [leadsResponse, searchQuery, effectiveFilters]);
 
   const limit = 10;
   const totalPages = Math.max(1, Math.ceil(filteredLeads.length / limit));
@@ -166,8 +176,16 @@ export const LeadList = () => {
         emptyStateDescription="Add a prospect to begin the conversion process."
         filterControls={
           <FilterPopover 
-            filters={filters}
-            onFilterChange={f => { setFilters(f); setPage(1); }}
+            filters={effectiveFilters}
+            onFilterChange={f => {
+              setFilters(f);
+              if (urlStatus) {
+                const next = new URLSearchParams(searchParams);
+                next.delete('status');
+                setSearchParams(next);
+              }
+              setPage(1);
+            }}
             statusOptions={['New', 'Contacted', 'FollowUp', 'Qualified', 'QuotationSent', 'Negotiation', 'Booked', 'Lost']}
           />
         }

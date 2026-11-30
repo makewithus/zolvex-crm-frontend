@@ -32,6 +32,9 @@ apiClient.interceptors.response.use(
 
       if (!isLoginRequest && !isOnLoginPage && hasSession) {
         console.warn('Unauthorized. Redirecting to login...');
+        ['token', 'userRole', 'userId', 'userName', 'userCityId', 'crm_last_activity'].forEach((key) =>
+          localStorage.removeItem(key)
+        );
         window.location.href = '/login';
       }
     }

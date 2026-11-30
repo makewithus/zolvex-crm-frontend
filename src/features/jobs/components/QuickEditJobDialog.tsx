@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Job } from '../types/job.types';
@@ -17,25 +17,20 @@ interface QuickEditJobDialogProps {
 }
 
 export const QuickEditJobDialog = ({ job, isOpen, onClose }: QuickEditJobDialogProps) => {
+  if (!isOpen || !job) return null;
+  return <QuickEditJobDialogInner key={job.id} job={job} onClose={onClose} />;
+};
+
+const QuickEditJobDialogInner = ({ job, onClose }: { job: Job; onClose: () => void }) => {
   const navigate = useNavigate();
   const assignJob = useAssignJob();
   const rescheduleBooking = useRescheduleBooking();
   const { data: usersResponse } = useUsers();
 
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [techId, setTechId] = useState('');
-
-  useEffect(() => {
-    if (job && isOpen) {
-      const scheduled = new Date(job.scheduled_start);
-      setDate(format(scheduled, 'yyyy-MM-dd'));
-      setTime(format(scheduled, 'HH:mm'));
-      setTechId(job.assigned_user_id || '');
-    }
-  }, [job, isOpen]);
-
-  if (!job) return null;
+  const initialScheduled = new Date(job.scheduled_start);
+  const [date, setDate] = useState(() => format(initialScheduled, 'yyyy-MM-dd'));
+  const [time, setTime] = useState(() => format(initialScheduled, 'HH:mm'));
+  const [techId, setTechId] = useState(() => job.assigned_user_id || '');
 
   const handleSave = async () => {
     try {
@@ -47,18 +42,8 @@ export const QuickEditJobDialog = ({ job, isOpen, onClose }: QuickEditJobDialogP
       let hasChanges = false;
       let errorOccurred = false;
 
-      // Unassigning is not supported by the frontend yet, but if they change to a new tech:
-      if (techId !== originalTechId && techId !== '') {
-        try {
-          await assignJob.mutateAsync({ id: job.id, data: { assigned_user_id: techId } });
-          hasChanges = true;
-        } catch (error: any) {
-          errorOccurred = true;
-          // The hook already shows a toast on error
-        }
-      }
-
-      if (!errorOccurred && (date !== originalDate || time !== originalTime)) {
+      // Reschedule BEFORE assigning technician so availability validates against the new slot
+      if (date !== originalDate || time !== originalTime) {
         try {
           const newDateTime = new Date(`${date}T${time}:00`).toISOString();
           await rescheduleBooking.mutateAsync({ 
@@ -66,7 +51,16 @@ export const QuickEditJobDialog = ({ job, isOpen, onClose }: QuickEditJobDialogP
             data: { scheduled_date: newDateTime, slot: time } 
           });
           hasChanges = true;
-        } catch (error: any) {
+        } catch {
+          errorOccurred = true;
+        }
+      }
+
+      if (!errorOccurred && techId !== originalTechId && techId !== '') {
+        try {
+          await assignJob.mutateAsync({ id: job.id, data: { assigned_user_id: techId } });
+          hasChanges = true;
+        } catch {
           errorOccurred = true;
         }
       }
@@ -80,7 +74,7 @@ export const QuickEditJobDialog = ({ job, isOpen, onClose }: QuickEditJobDialogP
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={true} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Quick Edit: {job.job_id}</DialogTitle>

@@ -36,8 +36,25 @@ const WhatsAppInbox: React.FC = () => {
   }, [statusFilter]);
 
   useEffect(() => {
-    loadThreads();
-  }, [loadThreads]);
+    let active = true;
+    const params = statusFilter === 'ALL' ? {} : { status: statusFilter };
+    whatsappApi
+      .getThreads(params)
+      .then((res) => {
+        if (!active) return;
+        setThreads(res.threads);
+        setTotalThreads(res.total);
+      })
+      .catch((err) => {
+        console.error('Failed to load threads', err);
+      })
+      .finally(() => {
+        if (active) setThreadsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [statusFilter]);
 
   const loadMessages = useCallback(async (threadId: string) => {
     setMessagesLoading(true);
@@ -118,7 +135,10 @@ const WhatsAppInbox: React.FC = () => {
           {(['OPEN', 'ASSIGNED', 'RESOLVED', 'ALL'] as StatusFilter[]).map(f => (
             <button
               key={f}
-              onClick={() => setStatusFilter(f)}
+              onClick={() => {
+                setThreadsLoading(true);
+                setStatusFilter(f);
+              }}
               className={`flex-1 py-1.5 text-[11px] font-medium transition-colors ${
                 statusFilter === f
                   ? 'text-blue-600 border-b-2 border-blue-600'

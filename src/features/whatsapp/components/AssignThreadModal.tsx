@@ -24,8 +24,8 @@ export const AssignThreadModal: React.FC<Props> = ({ threadId, onClose, onAssign
   const [assigning, setAssigning] = useState<string | null>(null);
 
   useEffect(() => {
-    // Fetch users from the existing users API
-    apiClient.get('/users').then(res => {
+    // Fetch assignable active users without requiring admin-only /users permission
+    apiClient.get('/users/assignable').then(res => {
       const allUsers: User[] = res.data?.users || res.data?.data || [];
       // Filter to inbox-eligible roles
       const filtered = allUsers.filter(u =>

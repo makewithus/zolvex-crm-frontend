@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { ArrowLeft, Clock, MapPin, User, FileText, Camera, ImageIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useUsers } from '@/features/users/hooks/useUsers';
 import { useAssignJob } from '../hooks/useJobs';
 import { useCurrentUser } from '@/features/auth/hooks/useAuth';
@@ -18,22 +18,27 @@ export const JobDetail = () => {
   const updateStatus = useUpdateJobStatus();
   const assignJob = useAssignJob();
   const uploadPhotos = useUploadJobPhotos();
-  const { data: usersResponse } = useUsers();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [assignedTo, setAssignedTo] = useState('');
+  const [selectedPhotoCategory, setSelectedPhotoCategory] = useState<string>('');
+  const [isCompleteOpen, setIsCompleteOpen] = useState(false);
+  const [completionNotes, setCompletionNotes] = useState('Work finished');
 
   const { data: currentUser } = useCurrentUser();
-  const userRole = currentUser?.role?.name || 'Super Admin';
+  const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
   const isFieldStaff = userRole === 'Field Staff';
   const canAssign = userRole === 'Super Admin' || userRole === 'City Manager';
+  const { data: usersResponse } = useUsers(canAssign);
+
+  const defaultCategory = job?.status === 'Arrived' ? 'Before' : 'After';
+  const activeCategory = selectedPhotoCategory || defaultCategory;
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const formData = new FormData();
-      const category = job!.status === 'Arrived' ? 'Before' : 'After';
-      formData.append('category', category);
+      formData.append('category', activeCategory);
       Array.from(e.target.files).forEach((file) => {
         formData.append('photos', file);
       });
@@ -64,10 +69,22 @@ export const JobDetail = () => {
     if (job.status === 'Arrived') {
       return (
         <div className="space-y-3">
-          <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
-          <Button variant="outline" className="w-full py-4 border font-semibold rounded shadow-none" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotos.isPending}>
-            <Camera className="mr-2 h-4 w-4"/> {uploadPhotos.isPending ? 'Uploading...' : 'Upload Before Photos'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Photo category"
+              value={activeCategory}
+              onChange={(e) => setSelectedPhotoCategory(e.target.value)}
+              className="h-10 rounded border border-input bg-background px-2 text-xs font-medium"
+            >
+              <option value="Before">Before</option>
+              <option value="Inspection">Inspection</option>
+              <option value="Other">Other</option>
+            </select>
+            <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
+            <Button variant="outline" className="flex-1 py-4 border font-semibold rounded shadow-none" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotos.isPending}>
+              <Camera className="mr-2 h-4 w-4"/> {uploadPhotos.isPending ? 'Uploading...' : `Upload ${activeCategory} Photos`}
+            </Button>
+          </div>
           <Button className={btnClass} onClick={() => updateStatus.mutate({ id: job.id, data: { status: 'Started' } })}>Start Work</Button>
         </div>
       );
@@ -75,11 +92,23 @@ export const JobDetail = () => {
     if (job.status === 'Started') {
       return (
         <div className="space-y-3">
-          <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
-          <Button variant="outline" className="w-full py-4 border font-semibold rounded shadow-none" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotos.isPending}>
-            <Camera className="mr-2 h-4 w-4"/> {uploadPhotos.isPending ? 'Uploading...' : 'Upload Final Photos'}
-          </Button>
-          <Button className={btnClass} onClick={() => updateStatus.mutate({ id: job.id, data: { status: 'Completed', completionNotes: 'Work finished' } })}>Complete Job</Button>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Photo category"
+              value={activeCategory}
+              onChange={(e) => setSelectedPhotoCategory(e.target.value)}
+              className="h-10 rounded border border-input bg-background px-2 text-xs font-medium"
+            >
+              <option value="After">After</option>
+              <option value="Inspection">Inspection</option>
+              <option value="Other">Other</option>
+            </select>
+            <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
+            <Button variant="outline" className="flex-1 py-4 border font-semibold rounded shadow-none" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotos.isPending}>
+              <Camera className="mr-2 h-4 w-4"/> {uploadPhotos.isPending ? 'Uploading...' : `Upload ${activeCategory} Photos`}
+            </Button>
+          </div>
+          <Button className={btnClass} onClick={() => setIsCompleteOpen(true)}>Complete Job</Button>
         </div>
       );
     }
@@ -216,6 +245,38 @@ export const JobDetail = () => {
           {renderFieldStaffActions()}
         </div>
       )}
+
+      <Dialog open={isCompleteOpen} onOpenChange={setIsCompleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Complete Job {job.job_id}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <label className="text-sm font-medium text-slate-700 block">Completion Notes</label>
+            <textarea
+              rows={3}
+              value={completionNotes}
+              onChange={(e) => setCompletionNotes(e.target.value)}
+              placeholder="Summarize work completed, parts replaced, or observations..."
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCompleteOpen(false)}>Cancel</Button>
+            <Button
+              disabled={!completionNotes.trim() || updateStatus.isPending}
+              onClick={() => {
+                updateStatus.mutate(
+                  { id: job.id, data: { status: 'Completed', completionNotes: completionNotes.trim() } },
+                  { onSuccess: () => setIsCompleteOpen(false) }
+                );
+              }}
+            >
+              {updateStatus.isPending ? 'Completing...' : 'Confirm Completion'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

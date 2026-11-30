@@ -49,7 +49,7 @@ export const BookingDetail = () => {
         <div className="sm:ml-auto flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {booking.status !== 'Cancelled' && booking.status !== 'Completed' && (
             <>
-              {booking.status !== 'Assigned' && booking.status !== 'InProgress' && (
+              {userRole !== 'Field Staff' && !booking.job && booking.status !== 'Assigned' && booking.status !== 'InProgress' && (
                 <Button 
                   variant="default" 
                   onClick={() => createJob.mutate({ bookingId: booking.id, priority: 'Normal' })}

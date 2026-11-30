@@ -11,7 +11,7 @@ export const ExportMenu = ({ domain, filters }: { domain: string; filters?: Reco
     try {
       await downloadReport(domain, format, filters);
       setIsOpen(false);
-    } catch (err) {
+    } catch {
       alert(`Failed to export ${format.toUpperCase()}`);
     } finally {
       setLoadingFormat(null);

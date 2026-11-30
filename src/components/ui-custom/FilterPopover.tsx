@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SlidersHorizontal, X } from 'lucide-react';
@@ -31,10 +31,12 @@ export function FilterPopover({ filters, onFilterChange, statusOptions, hideDate
   const cities = citiesRes?.data || [];
   const services = servicesRes?.data || [];
 
-  // Sync when prop changes externally (like clear all)
-  useEffect(() => {
-    setLocalFilters(filters);
-  }, [filters]);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setLocalFilters(filters);
+    }
+    setOpen(nextOpen);
+  };
 
   const handleApply = () => {
     onFilterChange(localFilters);
@@ -51,7 +53,7 @@ export function FilterPopover({ filters, onFilterChange, statusOptions, hideDate
   const activeCount = Object.values(filters).filter(Boolean).length;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="w-full sm:w-auto shadow-sm gap-2 relative">
           <SlidersHorizontal className="h-4 w-4" /> Filters

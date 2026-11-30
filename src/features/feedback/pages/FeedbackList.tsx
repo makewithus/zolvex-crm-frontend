@@ -219,8 +219,7 @@ export default function FeedbackList() {
     createMutation.mutate(payload);
   };
 
-  // ── Table ─────────────────────────────────────────────────────────────────
-  const list = feedbacks || [];
+  const list = useMemo(() => feedbacks || [], [feedbacks]);
 
   const filteredList = useMemo(() => {
     if (!searchQuery.trim()) return list;

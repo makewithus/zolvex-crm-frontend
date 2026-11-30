@@ -1,13 +1,22 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getUsers, createUser, updateUser, resetPassword } from '../api/users.api';
+import { getUsers, getAssignableUsers, createUser, updateUser, resetPassword } from '../api/users.api';
 import { UserFormData, UpdateUserFormData } from '../schemas/user.schema';
 import { AxiosError } from 'axios';
 import { CreateUserResponse } from '../types/user.types';
 
-export const useUsers = () => {
+export const useUsers = (enabled = true) => {
   return useQuery({
     queryKey: ['users'],
     queryFn: getUsers,
+    enabled,
+  });
+};
+
+export const useAssignableUsers = (enabled = true) => {
+  return useQuery({
+    queryKey: ['users', 'assignable'],
+    queryFn: getAssignableUsers,
+    enabled,
   });
 };
 

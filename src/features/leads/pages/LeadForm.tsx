@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { formatEnumLabel } from '@/lib/utils';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useForm, Resolver } from 'react-hook-form';
+import { useForm, useWatch, Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PageContainer } from '@/components/ui-custom/PageContainer';
 import { PageHeader } from '@/components/ui-custom/PageHeader';
@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { leadFormSchema, leadUpdateSchema, LeadFormInput, LeadUpdateInput } from '../schemas/lead.schema';
-import { useCreateLead, useUpdateLead, useLead } from '../hooks/useLeads';
+import { useCreateLead, useUpdateLead, useLead, useLostReasons } from '../hooks/useLeads';
 import { useCities } from '@/features/cities/hooks/useCities';
 import { useServices } from '@/features/services/hooks/useServices';
-import { useUsers } from '@/features/users/hooks/useUsers';
+import { useAssignableUsers } from '@/features/users/hooks/useUsers';
 import { toast } from 'sonner';
 
 export const LeadForm = () => {
@@ -30,21 +30,26 @@ export const LeadForm = () => {
   const updateMutation = useUpdateLead();
   const { data: citiesResponse } = useCities();
   const { data: servicesResponse } = useServices();
-  const { data: usersResponse } = useUsers();
+  const { data: usersResponse } = useAssignableUsers(isEdit);
+  const { data: lostReasonsResponse } = useLostReasons();
   const users = usersResponse?.data || [];
+  const lostReasons = lostReasonsResponse?.data || [];
 
   const form = useForm<LeadFormInput & LeadUpdateInput>({
     resolver: zodResolver(isEdit ? leadUpdateSchema : leadFormSchema) as unknown as Resolver<LeadFormInput & LeadUpdateInput>,
     defaultValues: isEdit 
-      ? { status: lead?.status, assigned_to: lead?.assigned_to || '' }
+      ? { status: lead?.status, assigned_to: lead?.assigned_to || '', lost_reason_id: lead?.lost_reason_id || '' }
       : { phone: '', name: '', source: 'Phone', city_id: '', service_id: '', service_location: '', follow_up_date: '' }
   });
+
+  const watchedStatus = useWatch({ control: form.control, name: 'status' });
 
   useEffect(() => {
     if (isEdit && lead) {
       form.reset({
         status: lead.status,
         assigned_to: lead.assigned_to || '',
+        lost_reason_id: lead.lost_reason_id || '',
         name: lead.name || '',
         city_id: lead.city_id || '',
         service_id: lead.service_id || '',
@@ -145,9 +150,19 @@ export const LeadForm = () => {
                       ))}
                     </select>
                   </FormGroup>
-                  {form.watch('status') === 'FollowUp' && (
+                  {watchedStatus === 'FollowUp' && (
                     <FormGroup label="Follow-up Date & Time" error={form.formState.errors.follow_up_date?.message as string} required>
                       <Input type="datetime-local" {...form.register('follow_up_date')} />
+                    </FormGroup>
+                  )}
+                  {watchedStatus === 'Lost' && (
+                    <FormGroup label="Lost Reason" error={form.formState.errors.lost_reason_id?.message as string} required>
+                      <select {...form.register('lost_reason_id')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors shadow-sm">
+                        <option value="">Select lost reason...</option>
+                        {lostReasons.map((r: any) => (
+                          <option key={r.id} value={r.id}>{r.reason_text}</option>
+                        ))}
+                      </select>
                     </FormGroup>
                   )}
                 </>

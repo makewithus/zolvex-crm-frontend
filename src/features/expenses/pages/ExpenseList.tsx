@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { Plus, Edit, Send, Trash2, CheckCircle2, XCircle, ExternalLink, Download, MoreHorizontal, Receipt, IndianRupee } from 'lucide-react';
 import { useExpenses, useDeleteExpense, useSubmitExpense, useApproveExpense, useRejectExpense, useDownloadExpensePdf } from '../hooks/useExpenses';
@@ -36,10 +37,12 @@ const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
 
 export const ExpenseList = () => {
   const { data: currentUser } = useCurrentUser();
-  const userRole = currentUser?.role?.name || '';
+  const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
   const canApprove = ['Super Admin', 'Finance'].includes(userRole);
+  const canDeleteDraft = userRole === 'Super Admin';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = searchParams.get('status') || '';
 
-  const [statusFilter, setStatusFilter]     = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [searchTerm, setSearchTerm]         = useState('');
   const [page, setPage] = useState(1);
@@ -153,9 +156,11 @@ export const ExpenseList = () => {
                 <DropdownMenuItem className="cursor-pointer text-amber-700 focus:text-amber-900" onClick={() => doSubmit(row.id)}>
                   <Send className="h-4 w-4 mr-2" /> Submit Expense
                 </DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer text-red-500 focus:text-red-700" onClick={() => setDeleteTargetId(row.id)}>
-                  <Trash2 className="h-4 w-4 mr-2" /> Delete Draft
-                </DropdownMenuItem>
+                {canDeleteDraft && (
+                  <DropdownMenuItem className="cursor-pointer text-red-500 focus:text-red-700" onClick={() => setDeleteTargetId(row.id)}>
+                    <Trash2 className="h-4 w-4 mr-2" /> Delete Draft
+                  </DropdownMenuItem>
+                )}
               </>
             )}
             {row.status === 'Submitted' && canApprove && (
@@ -231,7 +236,13 @@ export const ExpenseList = () => {
             <select
               id="filter-expense-status"
               value={statusFilter}
-              onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+              onChange={e => {
+                const next = new URLSearchParams(searchParams);
+                if (e.target.value) next.set('status', e.target.value);
+                else next.delete('status');
+                setSearchParams(next);
+                setPage(1);
+              }}
               className="flex h-9 w-full sm:w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="">All Statuses</option>
@@ -262,6 +273,7 @@ export const ExpenseList = () => {
       {/* Form Dialog */}
       {showForm && (
         <ExpenseFormDialog
+          key={editTarget?.id ?? 'new'}
           existing={editTarget}
           onClose={() => { setShowForm(false); setEditTarget(null); }}
         />

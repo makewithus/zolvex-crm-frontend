@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useFinanceSummary } from '../hooks/useReports';
 import { ReportFilters } from '../api/reports.api';
@@ -13,13 +13,6 @@ import { subDays } from 'date-fns';
 
 const fmt = (val: number) =>
   `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-
-const PRESETS = [
-  { label: 'All Time',     start: '',                                    end: '' },
-  { label: 'Last 7 Days',  start: subDays(new Date(), 7).toISOString(),  end: new Date().toISOString() },
-  { label: 'Last 30 Days', start: subDays(new Date(), 30).toISOString(), end: new Date().toISOString() },
-  { label: 'Last 90 Days', start: subDays(new Date(), 90).toISOString(), end: new Date().toISOString() },
-];
 
 const KCard = ({
   title, value, sub, icon: Icon, loading,
@@ -88,9 +81,18 @@ const PipelineBar = ({
 
 export const FinanceOverviewReport: React.FC = () => {
   const [preset, setPreset] = useState(0);
+  const presets = useMemo(() => {
+    const now = new Date();
+    return [
+      { label: 'All Time',     start: '',                               end: '' },
+      { label: 'Last 7 Days',  start: subDays(now, 7).toISOString(),  end: now.toISOString() },
+      { label: 'Last 30 Days', start: subDays(now, 30).toISOString(), end: now.toISOString() },
+      { label: 'Last 90 Days', start: subDays(now, 90).toISOString(), end: now.toISOString() },
+    ];
+  }, []);
   const filters: ReportFilters = {
-    start_date: PRESETS[preset].start || undefined,
-    end_date:   PRESETS[preset].end   || undefined,
+    start_date: presets[preset].start || undefined,
+    end_date:   presets[preset].end   || undefined,
   };
 
   const { data, isLoading } = useFinanceSummary(filters);
@@ -122,7 +124,7 @@ export const FinanceOverviewReport: React.FC = () => {
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded">
-            {PRESETS.map((p, i) => (
+            {presets.map((p, i) => (
               <button
                 key={i}
                 onClick={() => setPreset(i)}

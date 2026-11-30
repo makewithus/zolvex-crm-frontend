@@ -7,6 +7,11 @@ export const getUsers = async (): Promise<UsersResponse> => {
   return response.data;
 };
 
+export const getAssignableUsers = async (): Promise<UsersResponse> => {
+  const response = await apiClient.get('/users/assignable');
+  return response.data;
+};
+
 export const createUser = async (data: UserFormData): Promise<CreateUserResponse> => {
   const response = await apiClient.post('/users', data);
   return response.data;

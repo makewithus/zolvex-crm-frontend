@@ -17,15 +17,19 @@ export const leadFormSchema = z.object({
 
 export const leadUpdateSchema = z.object({
   name: z.string().optional(),
-  city_id: z.string().optional(),
-  service_id: z.string().optional(),
+  city_id: z.string().optional().nullable(),
+  service_id: z.string().optional().nullable(),
   status: z.enum(['New', 'Contacted', 'FollowUp', 'Qualified', 'QuotationSent', 'Booked', 'Lost']).optional(),
-  assigned_to: z.string().optional(),
+  assigned_to: z.string().optional().nullable(),
+  lost_reason_id: z.string().optional().nullable(),
   service_location: z.string().optional().nullable(),
   follow_up_date: z.string().optional().nullable(),
 }).transform(data => ({
   ...data,
+  city_id: data.city_id === '' ? undefined : data.city_id,
+  service_id: data.service_id === '' ? undefined : data.service_id,
   assigned_to: data.assigned_to === '' ? undefined : data.assigned_to,
+  lost_reason_id: data.lost_reason_id === '' ? undefined : data.lost_reason_id,
   follow_up_date: data.follow_up_date ? new Date(data.follow_up_date).toISOString() : null,
 }));
 

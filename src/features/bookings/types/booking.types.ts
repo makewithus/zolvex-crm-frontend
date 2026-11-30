@@ -52,4 +52,5 @@ export interface Booking {
   city?: { id: string; name: string };
   service?: { id: string; name: string };
   assignedUser?: { id: string; name: string };
+  job?: { id: string; job_id: string; status: string; assigned_user_id?: string };
 }

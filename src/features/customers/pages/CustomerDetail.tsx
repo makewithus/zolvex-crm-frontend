@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCustomer, useUpdateCustomer } from '../hooks/useCustomers';
 import { useCustomerInvoices } from '../../invoices/hooks/useInvoices';
 import { usePayments } from '../../payments/hooks/usePayments';
+import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { PageHeader } from '@/components/ui-custom/PageHeader';
 import { PageContainer } from '@/components/ui-custom/PageContainer';
 import { DetailCard } from '@/components/ui-custom/DetailCard';
@@ -51,9 +52,12 @@ const useCustomerAddresses = (customerId: string) =>
 export default function CustomerDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { data: currentUser } = useCurrentUser();
+  const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
+  const canViewPayments = ['Super Admin', 'Finance', 'City Manager'].includes(userRole);
   const { data: customer, isLoading, isError } = useCustomer(id as string);
   const { data: invoices, isLoading: isLoadingInvoices } = useCustomerInvoices(id as string);
-  const { data: payments, isLoading: isLoadingPayments } = usePayments({ customer_id: id });
+  const { data: payments, isLoading: isLoadingPayments } = usePayments({ customer_id: id }, canViewPayments);
   const { mutate: updateCustomer, isPending: isUpdating } = useUpdateCustomer();
   const { data: addresses } = useCustomerAddresses(id as string);
   const queryClient = useQueryClient();
@@ -317,6 +321,7 @@ export default function CustomerDetail() {
               </Card>
             </div>
 
+            {canViewPayments && (
             <Card className="mb-6">
               <div className="p-4 border-b border-gray-100 bg-gray-50/50">
                 <h3 className="text-sm font-semibold">Payment History</h3>
@@ -355,6 +360,7 @@ export default function CustomerDetail() {
                 )}
               </CardContent>
             </Card>
+            )}
 
             <SectionHeader title="Financial Invoices" />
             <Card>

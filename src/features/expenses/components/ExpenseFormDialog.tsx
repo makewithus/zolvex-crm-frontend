@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useCreateExpense, useUpdateExpense } from '../hooks/useExpenses';
 import { Expense, ExpenseCategory, CreateExpensePayload } from '../types/expense.types';
 import { format } from 'date-fns';
@@ -19,27 +19,14 @@ export const ExpenseFormDialog = ({ existing, onClose }: Props) => {
   const { mutate: doCreate, isPending: creating } = useCreateExpense();
   const { mutate: doUpdate, isPending: updating } = useUpdateExpense(existing?.id ?? '');
 
-  const [form, setForm] = useState<CreateExpensePayload>({
-    category:     'Supplies',
-    amount:       0,
-    expense_date: format(new Date(), 'yyyy-MM-dd'),
-    description:  '',
-    vendor_name:  '',
-    city_id:      undefined,
-  });
-
-  useEffect(() => {
-    if (existing) {
-      setForm({
-        category:     existing.category,
-        amount:       parseFloat(existing.amount),
-        expense_date: existing.expense_date.substring(0, 10),
-        description:  existing.description,
-        vendor_name:  existing.vendor_name ?? '',
-        city_id:      existing.city_id ?? undefined,
-      });
-    }
-  }, [existing]);
+  const [form, setForm] = useState<CreateExpensePayload>(() => ({
+    category:     existing?.category ?? 'Supplies',
+    amount:       existing ? parseFloat(existing.amount) : 0,
+    expense_date: existing ? existing.expense_date.substring(0, 10) : format(new Date(), 'yyyy-MM-dd'),
+    description:  existing?.description ?? '',
+    vendor_name:  existing?.vendor_name ?? '',
+    city_id:      existing?.city_id ?? undefined,
+  }));
 
   const set = (k: keyof CreateExpensePayload, v: any) => setForm(f => ({ ...f, [k]: v }));
 

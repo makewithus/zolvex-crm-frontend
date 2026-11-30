@@ -46,7 +46,7 @@ export const JobCalendar = () => {
   };
 
   const { data: calendarData, isLoading, error } = useCalendarJobs(filters);
-  const allJobs = calendarData?.jobs || [];
+  const allJobs = useMemo(() => calendarData?.jobs || [], [calendarData]);
   const kpis = calendarData?.kpis;
 
   const handleDateChange = (days: number) => {

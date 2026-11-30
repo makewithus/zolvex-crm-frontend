@@ -102,7 +102,7 @@ export const QuoteDetail = () => {
             </Button>
           )}
 
-          {quote.status === 'Sent' && (
+          {(quote.status === 'Sent' || quote.status === 'Viewed') && (
             <>
               <Button
                 id="btn-accept-quote-detail"

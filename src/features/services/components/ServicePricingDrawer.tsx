@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -245,6 +245,11 @@ const DeleteRow = ({ rule, onCancel, onDeleted }: DeleteRowProps) => {
 
 // ── Main Drawer ─────────────────────────────────────────────────────────────
 export const ServicePricingDrawer = ({ service, open, onOpenChange }: Props) => {
+  if (!open || !service) return null;
+  return <ServicePricingDrawerInner key={service.id} service={service} open={open} onOpenChange={onOpenChange} />;
+};
+
+const ServicePricingDrawerInner = ({ service, open, onOpenChange }: { service: Service; open: boolean; onOpenChange: (open: boolean) => void }) => {
   const { data: citiesResponse } = useCities();
   const cities = citiesResponse?.data || [];
 
@@ -252,15 +257,6 @@ export const ServicePricingDrawer = ({ service, open, onOpenChange }: Props) => 
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setSelectedCityId('');
-      setEditingRuleId(null);
-      setDeletingRuleId(null);
-      setShowAddForm(false);
-    }
-  }, [open, service?.id]);
 
   const queryParams = service
     ? {

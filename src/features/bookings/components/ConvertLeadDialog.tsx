@@ -7,7 +7,7 @@ import { useConvertLeadToBooking } from '../hooks/useBookings';
 import { convertLeadToBookingSchema, ConvertLeadToBookingFormData } from '../schemas/booking.schema';
 import { usePricingRules } from '@/features/pricing-rules/hooks/usePricingRules';
 import { Lead } from '@/features/leads/types/lead.types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BUSINESS_HOURS } from '@/config/business-hours';
 import { AlertCircle } from 'lucide-react';
 
@@ -18,6 +18,11 @@ interface Props {
 }
 
 export const ConvertLeadDialog = ({ lead, isOpen, onClose }: Props) => {
+  if (!isOpen || !lead) return null;
+  return <ConvertLeadDialogInner key={lead.id} lead={lead} onClose={onClose} />;
+};
+
+const ConvertLeadDialogInner = ({ lead, onClose }: { lead: Lead; onClose: () => void }) => {
   const convertMutation = useConvertLeadToBooking();
   const [apiError, setApiError] = useState<string>('');
 
@@ -27,29 +32,23 @@ export const ConvertLeadDialog = ({ lead, isOpen, onClose }: Props) => {
 
   const form = useForm<any>({
     resolver: zodResolver(convertLeadToBookingSchema),
+    defaultValues: {
+      scheduled_date: new Date().toISOString().split('T')[0],
+      slot: '10:00',
+      address_line_1: '',
+      address_line_2: '',
+      area: lead?.service_location || '',
+      landmark: '',
+      city_name: lead?.city?.name || '',
+      postal_code: '',
+      country: 'India',
+      notes: '',
+      special_instructions: '',
+      pricing_rule_id: '',
+    },
   });
   
   const { register, handleSubmit, formState: { errors }, reset } = form;
-
-  useEffect(() => {
-    if (isOpen) {
-      setApiError('');
-      reset({
-        scheduled_date: new Date().toISOString().split('T')[0],
-        slot: '10:00',
-        address_line_1: '',
-        address_line_2: '',
-        area: lead?.service_location || '',
-        landmark: '',
-        city_name: lead?.city?.name || '',
-        postal_code: '',
-        country: 'India',
-        notes: '',
-        special_instructions: '',
-        pricing_rule_id: '',
-      });
-    }
-  }, [isOpen, lead, reset]);
 
   const onSubmit = (data: ConvertLeadToBookingFormData) => {
     if (!lead) return;
@@ -81,7 +80,7 @@ export const ConvertLeadDialog = ({ lead, isOpen, onClose }: Props) => {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Convert Lead to Booking</DialogTitle>

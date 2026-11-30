@@ -186,7 +186,7 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
     name: 'Complaints',
     route: '/complaints',
     sidebarVisibility: true,
-    requiredRoles: ['Super Admin', 'City Manager', 'Support Agent', 'Technician'],
+    requiredRoles: ['Super Admin', 'City Manager', 'Support Agent', 'Field Staff', 'Technician'],
     pageTitle: 'Complaint Management',
     category: 'Support',
     order: 65,

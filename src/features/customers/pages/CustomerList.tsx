@@ -17,7 +17,7 @@ export default function CustomerList() {
   const [page, setPage] = useState(1);
 
   const filteredCustomers = useMemo(() => {
-    let custs = customers || [];
+    const custs = customers || [];
     return custs.filter((customer: Customer) =>
       (customer.name && customer.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
       customer.phone.includes(searchQuery)

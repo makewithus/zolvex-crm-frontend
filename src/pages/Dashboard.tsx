@@ -43,7 +43,7 @@ const EmptyWidget = ({ icon: Icon, title, description, action, onClick, compact 
 export const Dashboard = () => {
   const navigate = useNavigate();
   const { data: currentUser } = useCurrentUser();
-  const userRole = currentUser?.role?.name || 'Super Admin';
+  const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
 
   const [activeTab, setActiveTab] = useState<'bookings' | 'jobs' | 'leads'>('jobs');
   const [tableSearch, setTableSearch] = useState('');
@@ -92,8 +92,9 @@ export const Dashboard = () => {
     queryKey: ['dashboard', 'leads'],
     queryFn: () => getLeads({ limit: 5 }),
     staleTime: 60000,
+    enabled: hasAccess('/leads'),
   });
-  const latestLeads = leadsRes.data?.data || [];
+  const latestLeads = useMemo(() => leadsRes.data?.data || [], [leadsRes.data]);
   const leadsLoading = leadsRes.isLoading;
 
   const jobsQuery = useQuery({
@@ -125,11 +126,12 @@ export const Dashboard = () => {
     return actor;
   };
 
+  const monthlyTrend = kpis?.monthly_revenue_trend;
   const maxRevenueValue = useMemo(() => {
-    if (!kpis?.monthly_revenue_trend) return 1;
-    const vals = kpis.monthly_revenue_trend.map((d: any) => Math.max(d.revenue ?? 0, d.collections ?? 0, d.outstanding ?? 0));
+    if (!monthlyTrend) return 1;
+    const vals = monthlyTrend.map((d: any) => Math.max(d.revenue ?? 0, d.collections ?? 0, d.outstanding ?? 0));
     return Math.max(...vals, 1);
-  }, [kpis?.monthly_revenue_trend]);
+  }, [monthlyTrend]);
 
   const formatYAxisLabel = (value: number) => {
     if (value >= 1000000) return `₹${(value / 1000000).toFixed(1)}M`;

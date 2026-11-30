@@ -11,7 +11,7 @@ import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 
 export const Sidebar = () => {
   const { data: currentUser } = useCurrentUser();
-  const userRole = currentUser?.role?.name || 'Super Admin';
+  const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
   const location = useLocation();
   const { isCollapsed, toggleSidebar } = useSidebar();
 
