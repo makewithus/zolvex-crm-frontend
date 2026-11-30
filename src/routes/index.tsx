@@ -125,12 +125,12 @@ export const AppRoutes = () => {
         <Route path="customers/:id" element={<RoleGuard routePath="/customers" extraRoles={['Finance', 'Technician']}><CustomerDetail /></RoleGuard>} />
         
         {/* Bookings */}
-        <Route path="bookings" element={<RoleGuard routePath="/bookings"><BookingsList /></RoleGuard>} />
-        <Route path="bookings/:id" element={<RoleGuard routePath="/bookings"><BookingDetail /></RoleGuard>} />
+        <Route path="bookings" element={<RoleGuard routePath="/bookings" extraRoles={['Finance', 'Technician']}><BookingsList /></RoleGuard>} />
+        <Route path="bookings/:id" element={<RoleGuard routePath="/bookings" extraRoles={['Finance', 'Technician']}><BookingDetail /></RoleGuard>} />
 
         {/* Jobs */}
-        <Route path="jobs" element={<RoleGuard routePath="/jobs"><JobsList /></RoleGuard>} />
-        <Route path="jobs/:id" element={<RoleGuard routePath="/jobs"><JobDetail /></RoleGuard>} />
+        <Route path="jobs" element={<RoleGuard routePath="/jobs" extraRoles={['Finance', 'Technician']}><JobsList /></RoleGuard>} />
+        <Route path="jobs/:id" element={<RoleGuard routePath="/jobs" extraRoles={['Finance', 'Technician']}><JobDetail /></RoleGuard>} />
         <Route path="calendar" element={<RoleGuard routePath="/calendar"><JobCalendar /></RoleGuard>} />
         <Route path="invoices" element={<RoleGuard routePath="/invoices" extraRoles={['Support Agent']}><InvoiceList /></RoleGuard>} />
         <Route path="invoices/:id" element={<RoleGuard routePath="/invoices" extraRoles={['Support Agent']}><InvoiceDetail /></RoleGuard>} />
@@ -142,7 +142,7 @@ export const AppRoutes = () => {
         <Route path="reports/gst" element={<RoleGuard routePath="/reports"><GSTReport /></RoleGuard>} />
         <Route path="reports/finance-overview" element={<RoleGuard routePath="/reports"><FinanceOverviewReport /></RoleGuard>} />
         <Route path="settings" element={<RoleGuard routePath="/settings"><Settings /></RoleGuard>} />
-        <Route path="settings/checklists" element={<RoleGuard routePath="/settings"><ChecklistTemplates /></RoleGuard>} />
+        <Route path="settings/checklists" element={<RoleGuard routePath="/settings" extraRoles={['City Manager']}><ChecklistTemplates /></RoleGuard>} />
         <Route path="complaints" element={<RoleGuard routePath="/complaints"><ComplaintList /></RoleGuard>} />
         <Route path="complaints/:id" element={<RoleGuard routePath="/complaints"><ComplaintDetail /></RoleGuard>} />
         <Route path="feedback" element={<RoleGuard routePath="/feedback"><FeedbackList /></RoleGuard>} />
