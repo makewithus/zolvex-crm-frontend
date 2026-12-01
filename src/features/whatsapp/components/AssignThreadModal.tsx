@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { whatsappApi } from '../api/whatsappApi';
+import { toast } from 'sonner';
+import { whatsappApi, WhatsAppThread } from '../api/whatsappApi';
 import { apiClient } from '@/lib/axios';
 import { Search, UserCheck, X } from 'lucide-react';
 
@@ -12,7 +13,7 @@ interface User {
 interface Props {
   threadId: string;
   onClose: () => void;
-  onAssigned: () => void;
+  onAssigned: (thread?: WhatsAppThread) => void;
 }
 
 const ELIGIBLE_ROLES = ['Super Admin', 'City Manager', 'Support Agent'];
@@ -33,7 +34,10 @@ export const AssignThreadModal: React.FC<Props> = ({ threadId, onClose, onAssign
       );
       setUsers(filtered);
       setLoading(false);
-    }).catch(() => setLoading(false));
+    }).catch(() => {
+      setLoading(false);
+      toast.error('Failed to load assignable agents');
+    });
   }, []);
 
   const filteredUsers = users.filter(u =>
@@ -43,10 +47,12 @@ export const AssignThreadModal: React.FC<Props> = ({ threadId, onClose, onAssign
   const handleAssign = async (userId: string) => {
     setAssigning(userId);
     try {
-      await whatsappApi.assignThread(threadId, userId);
-      onAssigned();
-    } catch {
+      const res = await whatsappApi.assignThread(threadId, userId);
+      onAssigned(res?.thread);
+    } catch (err: unknown) {
       setAssigning(null);
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || 'Failed to assign conversation');
     }
   };
 

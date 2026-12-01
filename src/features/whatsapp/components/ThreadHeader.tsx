@@ -41,11 +41,17 @@ export const ThreadHeader: React.FC<Props> = ({ thread, onAssign, onResolve, res
       <div className="flex items-center gap-2 flex-shrink-0">
         <button
           onClick={onAssign}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-          title="Assign conversation"
+          className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border transition-colors ${
+            thread.status === 'ASSIGNED'
+              ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+          }`}
+          title={thread.status === 'ASSIGNED' ? 'Conversation assigned — click to reassign' : 'Assign conversation'}
         >
           <UserCheck size={13} />
-          <span className="hidden sm:inline">Assign</span>
+          <span className="hidden sm:inline">
+            {thread.status === 'ASSIGNED' ? 'Assigned' : 'Assign'}
+          </span>
         </button>
 
         {thread.status !== 'RESOLVED' && (

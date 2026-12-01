@@ -30,7 +30,27 @@ export const LeadList = () => {
   );
 
   const filteredLeads = useMemo(() => {
-    let leads = leadsResponse?.data || [];
+    const getLatestActivityMs = (lead: Lead) => {
+      const base = new Date(lead.created_at).getTime();
+      let latest = Number.isFinite(base) ? base : 0;
+      if (lead.notes?.length) {
+        for (const n of lead.notes) {
+          const ts = new Date(n.created_at).getTime();
+          if (Number.isFinite(ts) && ts > latest) latest = ts;
+        }
+      }
+      if (lead.history?.length) {
+        for (const h of lead.history) {
+          const ts = new Date(h.changed_at).getTime();
+          if (Number.isFinite(ts) && ts > latest) latest = ts;
+        }
+      }
+      return latest;
+    };
+
+    let leads = [...(leadsResponse?.data || [])].sort(
+      (a: Lead, b: Lead) => getLatestActivityMs(b) - getLatestActivityMs(a)
+    );
 
     // Apply Search
     if (searchQuery) {
@@ -99,7 +119,7 @@ export const LeadList = () => {
       cell: (row) => (
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <User className="h-3.5 w-3.5" />
-          <span>{row.assigned_to ? 'Assigned' : 'Unassigned'}</span>
+          <span>{row.assignedTo?.name || (row.assigned_to ? 'Assigned' : 'Unassigned')}</span>
         </div>
       )
     },

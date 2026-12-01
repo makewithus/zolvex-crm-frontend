@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { whatsappApi, WhatsAppThread, WhatsAppMessage } from '../api/whatsappApi';
 import { ThreadList } from '../components/ThreadList';
 import { MessageThread } from '../components/MessageThread';
@@ -10,6 +12,7 @@ import { MessageCircle, RefreshCw } from 'lucide-react';
 type StatusFilter = 'ALL' | 'OPEN' | 'ASSIGNED' | 'RESOLVED';
 
 const WhatsAppInbox: React.FC = () => {
+  const queryClient = useQueryClient();
   const [threads, setThreads] = useState<WhatsAppThread[]>([]);
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [selectedThread, setSelectedThread] = useState<WhatsAppThread | null>(null);
@@ -28,6 +31,7 @@ const WhatsAppInbox: React.FC = () => {
       const res = await whatsappApi.getThreads(params);
       setThreads(res.threads);
       setTotalThreads(res.total);
+      setSelectedThread(prev => (prev ? res.threads.find(t => t.id === prev.id) ?? prev : prev));
     } catch (err) {
       console.error('Failed to load threads', err);
     } finally {
@@ -44,6 +48,7 @@ const WhatsAppInbox: React.FC = () => {
         if (!active) return;
         setThreads(res.threads);
         setTotalThreads(res.total);
+        setSelectedThread(prev => (prev ? res.threads.find(t => t.id === prev.id) ?? prev : prev));
       })
       .catch((err) => {
         console.error('Failed to load threads', err);
@@ -79,8 +84,20 @@ const WhatsAppInbox: React.FC = () => {
     try {
       const res = await whatsappApi.sendMessage(selectedThread.id, body);
       setMessages(prev => [...prev, res.message]);
-    } catch (err) {
+      const nowIso = new Date().toISOString();
+      setSelectedThread(prev =>
+        prev ? { ...prev, unread_count: 0, last_message_at: nowIso } : prev
+      );
+      setThreads(prev =>
+        prev.map(t =>
+          t.id === selectedThread.id ? { ...t, unread_count: 0, last_message_at: nowIso } : t
+        )
+      );
+    } catch (err: unknown) {
       console.error('Failed to send message', err);
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || 'Failed to send WhatsApp message');
+      throw err;
     } finally {
       setSending(false);
     }
@@ -93,15 +110,22 @@ const WhatsAppInbox: React.FC = () => {
       const res = await whatsappApi.resolveThread(selectedThread.id);
       setSelectedThread(res.thread);
       setThreads(prev => prev.map(t => t.id === res.thread.id ? res.thread : t));
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to resolve', err);
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || 'Failed to resolve conversation');
     } finally {
       setResolving(false);
     }
   };
 
-  const handleAssigned = () => {
+  const handleAssigned = (updatedThread?: WhatsAppThread) => {
     setShowAssign(false);
+    if (updatedThread) {
+      setSelectedThread(updatedThread);
+      setThreads(prev => prev.map(t => (t.id === updatedThread.id ? updatedThread : t)));
+    }
+    queryClient.invalidateQueries({ queryKey: ['leads'] });
     loadThreads();
     if (selectedThread) loadMessages(selectedThread.id);
   };

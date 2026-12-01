@@ -25,8 +25,12 @@ export const MessageInput: React.FC<Props> = ({ thread, onSend, sending }) => {
   const handleSend = async () => {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
-    await onSend(trimmed);
-    setText('');
+    try {
+      await onSend(trimmed);
+      setText('');
+    } catch {
+      // Preserve draft text; error feedback is displayed by caller
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
