@@ -22,6 +22,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useCurrentUser } from '@/features/auth/hooks/useAuth';
+import { JobPhotosGallery } from '@/features/jobs/components/JobPhotosGallery';
 
 // ── Style maps (unchanged) ──────────────────────────────────────────────────
 const STATUS_STYLES: Record<string, string> = {
@@ -155,7 +156,7 @@ export default function ComplaintDetail() {
   if (isError || !complaint) return <PageContainer><EmptyState title="Complaint Not Found" description="This complaint does not exist." /></PageContainer>;
 
   // ── RBAC Visibility Logic ────────────────────────────────────────────────
-  const userRole = currentUser?.role?.name || '';
+  const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
   const isAssignedToMe = complaint?.assigned_to === currentUser?.id;
 
   const getVisibleActions = () => {
@@ -173,7 +174,7 @@ export default function ComplaintDetail() {
         case 'resolve':
         case 'addnote':
           if (['Super Admin', 'City Manager', 'Support Agent'].includes(userRole)) return true;
-          if (userRole === 'Technician' && isAssignedToMe) return true;
+          if (['Field Staff', 'Technician'].includes(userRole) && isAssignedToMe) return true;
           return false;
         default:
           return false;
@@ -372,6 +373,11 @@ export default function ComplaintDetail() {
                       View Job <ExternalLink className="h-3 w-3" />
                     </Link>
                   </div>
+                  {complaint.job.media && complaint.job.media.length > 0 && (
+                    <div className="pt-3 border-t">
+                      <JobPhotosGallery media={complaint.job.media} compact />
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </Section>

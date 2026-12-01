@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Job } from '../types/job.types';
 import { useAssignJob } from '../hooks/useJobs';
 import { useRescheduleBooking } from '../../bookings/hooks/useBookings';
-import { useUsers } from '@/features/users/hooks/useUsers';
+import { useAssignableUsers } from '@/features/users/hooks/useUsers';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { format } from 'date-fns';
@@ -25,7 +25,7 @@ const QuickEditJobDialogInner = ({ job, onClose }: { job: Job; onClose: () => vo
   const navigate = useNavigate();
   const assignJob = useAssignJob();
   const rescheduleBooking = useRescheduleBooking();
-  const { data: usersResponse } = useUsers();
+  const { data: usersResponse } = useAssignableUsers();
 
   const initialScheduled = new Date(job.scheduled_start);
   const [date, setDate] = useState(() => format(initialScheduled, 'yyyy-MM-dd'));
@@ -91,7 +91,16 @@ const QuickEditJobDialogInner = ({ job, onClose }: { job: Job; onClose: () => vo
               onChange={e => setTechId(e.target.value)}
             >
               <option value="">Unassigned</option>
-              {usersResponse?.data?.filter((u: any) => u.role?.name === 'Field Staff' || u.role?.name === 'Technician').map((u: any) => (
+              {job.assigned_user_id &&
+                job.assignedUser &&
+                !usersResponse?.data?.some(
+                  (u) =>
+                    u.id === job.assigned_user_id &&
+                    (u.role?.name === 'Field Staff' || u.role?.name === 'Technician')
+                ) && (
+                  <option value={job.assigned_user_id}>{job.assignedUser.name}</option>
+                )}
+              {usersResponse?.data?.filter((u) => u.role?.name === 'Field Staff' || u.role?.name === 'Technician').map((u) => (
                 <option key={u.id} value={u.id}>{u.name}</option>
               ))}
             </select>

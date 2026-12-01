@@ -6,10 +6,11 @@ import { format } from 'date-fns';
 import { ArrowLeft, Clock, MapPin, User, FileText, Camera, ImageIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { useUsers } from '@/features/users/hooks/useUsers';
+import { useAssignableUsers } from '@/features/users/hooks/useUsers';
 import { useAssignJob } from '../hooks/useJobs';
 import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { JobChecklistPanel } from '../components/JobChecklistPanel';
+import { JobPhotosGallery } from '../components/JobPhotosGallery';
 
 export const JobDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,7 +31,7 @@ export const JobDetail = () => {
   const userRole = currentUser?.role?.name || localStorage.getItem('userRole') || '';
   const isFieldStaff = userRole === 'Field Staff';
   const canAssign = userRole === 'Super Admin' || userRole === 'City Manager';
-  const { data: usersResponse } = useUsers(canAssign);
+  const { data: usersResponse } = useAssignableUsers(canAssign);
 
   const defaultCategory = job?.status === 'Arrived' ? 'Before' : 'After';
   const activeCategory = selectedPhotoCategory || defaultCategory;
@@ -51,72 +52,91 @@ export const JobDetail = () => {
   if (isLoading) return <div className="p-6">Loading...</div>;
   if (!job) return <div className="p-6">Job not found</div>;
 
-  // Simple sticky bottom bar logic for field staff progression
+  // Single-row sticky bottom bar actions for field staff progression
   const renderFieldStaffActions = () => {
     if (!isFieldStaff) return null;
 
-    const btnClass = "w-full py-4 text-sm font-semibold rounded shadow-none";
+    const primaryBtnClass =
+      'w-full sm:w-auto sm:min-w-[170px] h-10 px-6 text-sm font-semibold rounded shadow-none whitespace-nowrap';
 
-    if (job.status === 'Assigned') {
-      return <Button className={btnClass} onClick={() => updateStatus.mutate({ id: job.id, data: { status: 'Accepted' } })}>Accept Job</Button>;
+    const renderSingleAction = (label: string, onClick: () => void) => (
+      <div className="flex justify-end">
+        <Button className={primaryBtnClass} onClick={onClick}>
+          {label}
+        </Button>
+      </div>
+    );
+
+    const renderUploadAndAction = (
+      primaryCategory: 'Before' | 'After',
+      actionLabel: string,
+      onAction: () => void
+    ) => (
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <select
+            aria-label="Photo category"
+            value={activeCategory}
+            onChange={(e) => setSelectedPhotoCategory(e.target.value)}
+            className="h-10 rounded border border-input bg-background px-2.5 text-xs font-medium shrink-0"
+          >
+            <option value={primaryCategory}>{primaryCategory}</option>
+            <option value="Inspection">Inspection</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
+          <Button
+            variant="outline"
+            className="flex-1 h-10 border font-semibold rounded shadow-none whitespace-nowrap"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploadPhotos.isPending}
+          >
+            <Camera className="mr-2 h-4 w-4 shrink-0" />
+            {uploadPhotos.isPending ? 'Uploading...' : `Upload ${activeCategory} Photos`}
+          </Button>
+        </div>
+        <Button className={primaryBtnClass} onClick={onAction}>
+          {actionLabel}
+        </Button>
+      </div>
+    );
+
+    if (job.status === 'Assigned' || (job.status === 'Pending' && Boolean(job.assigned_user_id))) {
+      return renderSingleAction('Accept Job', () =>
+        updateStatus.mutate({ id: job.id, data: { status: 'Accepted' } })
+      );
     }
     if (job.status === 'Accepted') {
-      return <Button className={btnClass} onClick={() => updateStatus.mutate({ id: job.id, data: { status: 'Travelling' } })}>Start Travel</Button>;
+      return renderSingleAction('Start Travel', () =>
+        updateStatus.mutate({ id: job.id, data: { status: 'Travelling' } })
+      );
     }
     if (job.status === 'Travelling') {
-      return <Button className={btnClass} onClick={() => updateStatus.mutate({ id: job.id, data: { status: 'Arrived' } })}>I Have Arrived</Button>;
+      return renderSingleAction('I Have Arrived', () =>
+        updateStatus.mutate(
+          { id: job.id, data: { status: 'Arrived' } },
+          { onSuccess: () => setSelectedPhotoCategory('') }
+        )
+      );
     }
     if (job.status === 'Arrived') {
-      return (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Photo category"
-              value={activeCategory}
-              onChange={(e) => setSelectedPhotoCategory(e.target.value)}
-              className="h-10 rounded border border-input bg-background px-2 text-xs font-medium"
-            >
-              <option value="Before">Before</option>
-              <option value="Inspection">Inspection</option>
-              <option value="Other">Other</option>
-            </select>
-            <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
-            <Button variant="outline" className="flex-1 py-4 border font-semibold rounded shadow-none" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotos.isPending}>
-              <Camera className="mr-2 h-4 w-4"/> {uploadPhotos.isPending ? 'Uploading...' : `Upload ${activeCategory} Photos`}
-            </Button>
-          </div>
-          <Button className={btnClass} onClick={() => updateStatus.mutate({ id: job.id, data: { status: 'Started' } })}>Start Work</Button>
-        </div>
+      return renderUploadAndAction('Before', 'Start Work', () =>
+        updateStatus.mutate(
+          { id: job.id, data: { status: 'Started' } },
+          { onSuccess: () => setSelectedPhotoCategory('') }
+        )
       );
     }
     if (job.status === 'Started') {
-      return (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Photo category"
-              value={activeCategory}
-              onChange={(e) => setSelectedPhotoCategory(e.target.value)}
-              className="h-10 rounded border border-input bg-background px-2 text-xs font-medium"
-            >
-              <option value="After">After</option>
-              <option value="Inspection">Inspection</option>
-              <option value="Other">Other</option>
-            </select>
-            <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
-            <Button variant="outline" className="flex-1 py-4 border font-semibold rounded shadow-none" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotos.isPending}>
-              <Camera className="mr-2 h-4 w-4"/> {uploadPhotos.isPending ? 'Uploading...' : `Upload ${activeCategory} Photos`}
-            </Button>
-          </div>
-          <Button className={btnClass} onClick={() => setIsCompleteOpen(true)}>Complete Job</Button>
-        </div>
-      );
+      return renderUploadAndAction('After', 'Complete Job', () => setIsCompleteOpen(true));
     }
     return null;
   };
 
+  const fieldStaffActions = renderFieldStaffActions();
+
   return (
-    <div className={isFieldStaff ? "min-h-screen bg-slate-50 pb-32" : "p-6 max-w-5xl mx-auto"}>
+    <div className={isFieldStaff ? "min-h-screen bg-slate-50 pb-6" : "p-6 max-w-5xl mx-auto"}>
       
       {/* Header */}
       <div className={isFieldStaff ? "bg-white px-4 py-4 border-b flex items-center gap-4 sticky top-0 z-10" : "flex items-center gap-4 mb-6"}>
@@ -170,17 +190,7 @@ export const JobDetail = () => {
 
           <div className="bg-white rounded p-5 shadow-none border">
              <h3 className="font-semibold mb-3 flex items-center gap-2"><ImageIcon className="text-primary h-5 w-5"/> Photos</h3>
-             {job.media && job.media.length > 0 ? (
-               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
-                 {job.media.map((m: any) => (
-                   <a key={m.id} href={m.url} target="_blank" rel="noreferrer">
-                     <img src={m.url} alt="Job media" className="rounded w-full h-32 object-cover border" />
-                   </a>
-                 ))}
-               </div>
-             ) : (
-               <p className="text-sm text-slate-500 italic">No photos uploaded</p>
-             )}
+             <JobPhotosGallery media={job.media} />
           </div>
 
           <div className="bg-white rounded p-5 shadow-none border">
@@ -198,12 +208,30 @@ export const JobDetail = () => {
                 <div>
                   <p className="font-medium">{job.assignedUser.name}</p>
                   <p className="text-sm text-slate-500">{job.assignedUser.phone}</p>
-                  <Button variant="link" className="p-0 h-auto mt-2 text-primary" onClick={() => setIsAssignOpen(true)}>Reassign</Button>
+                  <Button
+                    variant="link"
+                    className="p-0 h-auto mt-2 text-primary"
+                    onClick={() => {
+                      setAssignedTo(job.assigned_user_id || '');
+                      setIsAssignOpen(true);
+                    }}
+                  >
+                    Reassign
+                  </Button>
                 </div>
               ) : (
                 <div>
                   <p className="text-slate-500 italic mb-2">Unassigned</p>
-                  <Button variant="outline" size="sm" onClick={() => setIsAssignOpen(true)}>Assign Technician</Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setAssignedTo('');
+                      setIsAssignOpen(true);
+                    }}
+                  >
+                    Assign Technician
+                  </Button>
                 </div>
               )}
 
@@ -213,7 +241,16 @@ export const JobDetail = () => {
                   <div className="space-y-4 py-4">
                     <select className="flex h-10 w-full rounded border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value={assignedTo} onChange={e => setAssignedTo(e.target.value)}>
                       <option value="">Select Technician...</option>
-                      {usersResponse?.data?.filter((u: any) => u.role?.name === 'Field Staff' || u.role?.name === 'Technician').map((u: any) => (
+                      {job.assigned_user_id &&
+                        job.assignedUser &&
+                        !usersResponse?.data?.some(
+                          (u) =>
+                            u.id === job.assigned_user_id &&
+                            (u.role?.name === 'Field Staff' || u.role?.name === 'Technician')
+                        ) && (
+                          <option value={job.assigned_user_id}>{job.assignedUser.name}</option>
+                        )}
+                      {usersResponse?.data?.filter((u) => u.role?.name === 'Field Staff' || u.role?.name === 'Technician').map((u) => (
                         <option key={u.id} value={u.id}>{u.name} ({u.role?.name || 'User'})</option>
                       ))}
                     </select>
@@ -240,9 +277,9 @@ export const JobDetail = () => {
       </div>
 
       {/* Sticky Bottom Actions for Field Staff */}
-      {isFieldStaff && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20">
-          {renderFieldStaffActions()}
+      {fieldStaffActions && (
+        <div className="sticky bottom-0 z-20 mt-6 mx-4 md:mx-0 bg-white/95 backdrop-blur border-t md:border md:rounded-lg p-3 sm:p-4 shadow-sm">
+          {fieldStaffActions}
         </div>
       )}
 

@@ -1,13 +1,40 @@
+import { useMemo } from 'react';
 import { useJobs } from '../hooks/useJobs';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Clock, Calendar as CalendarIcon, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
+// Active/pending jobs appear first, followed by exception states, then completed and cancelled
+const STATUS_SORT_ORDER: Record<string, number> = {
+  Pending: 0,
+  Assigned: 0,
+  Accepted: 0,
+  Travelling: 0,
+  Arrived: 0,
+  Started: 0,
+  Rescheduled: 1,
+  Failed: 1,
+  NoAccess: 1,
+  CustomerNotAvailable: 1,
+  Completed: 2,
+  Cancelled: 3,
+};
+
 // A mobile-friendly touch UI for Field Staff
 export const FieldStaffJobs = () => {
   const { data: jobs, isLoading } = useJobs(); // Hook internally filters by assigned_user_id on backend if field staff
   const navigate = useNavigate();
+
+  const sortedJobs = useMemo(() => {
+    if (!jobs) return [];
+    return [...jobs].sort((a, b) => {
+      const rankA = STATUS_SORT_ORDER[a.status] ?? 1;
+      const rankB = STATUS_SORT_ORDER[b.status] ?? 1;
+      if (rankA !== rankB) return rankA - rankB;
+      return new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime();
+    });
+  }, [jobs]);
 
   if (isLoading) {
     return <div className="p-6 text-center">Loading jobs...</div>;
@@ -21,13 +48,13 @@ export const FieldStaffJobs = () => {
       </div>
 
       <div className="p-4 space-y-4">
-        {jobs?.length === 0 ? (
+        {sortedJobs.length === 0 ? (
           <div className="text-center py-10 bg-white rounded border border-slate-200 shadow-none">
             <CalendarIcon className="mx-auto h-12 w-12 text-slate-300 mb-3" />
             <p className="text-slate-500 font-medium">No jobs assigned today.</p>
           </div>
         ) : (
-          jobs?.map((job) => (
+          sortedJobs.map((job) => (
             <div 
               key={job.id} 
               onClick={() => navigate(`/jobs/${job.id}`)}

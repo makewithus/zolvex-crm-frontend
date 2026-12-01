@@ -1,11 +1,12 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useBooking } from '../hooks/useBookings';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Calendar, FileText, MapPin, User } from 'lucide-react';
+import { ArrowLeft, Calendar, FileText, ImageIcon, MapPin, User } from 'lucide-react';
 import { useState } from 'react';
 import { BookingCancelDialog } from '../components/BookingCancelDialog';
 import { useCreateJob } from '@/features/jobs/hooks/useJobs';
+import { JobPhotosGallery } from '@/features/jobs/components/JobPhotosGallery';
 
 export const BookingDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -116,6 +117,23 @@ export const BookingDetail = () => {
               </div>
             </div>
           </div>
+
+          {booking.job && (
+            <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
+              <div className="flex items-center justify-between p-6 border-b">
+                <h3 className="font-semibold leading-none tracking-tight flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-primary" />
+                  Service Photos ({booking.job.job_id})
+                </h3>
+                <Link to={`/jobs/${booking.job.id}`} className="text-xs font-medium text-primary hover:underline">
+                  View Job
+                </Link>
+              </div>
+              <div className="p-6">
+                <JobPhotosGallery media={booking.job.media} compact />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column */}

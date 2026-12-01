@@ -68,6 +68,8 @@ export const useAssignJob = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
       queryClient.invalidateQueries({ queryKey: ['jobs', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       toast.success('Technician assigned successfully');
     },
     onError: (error: any) => {

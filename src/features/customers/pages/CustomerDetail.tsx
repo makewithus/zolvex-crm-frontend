@@ -22,8 +22,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FormGroup } from '@/components/ui-custom/FormGroup';
 import { customerFormSchema, CustomerFormInput } from '../schemas/customer.schema';
 import { CustomerLead } from '../types/customer.types';
-import { CalendarIcon, FileText, CreditCard, MapPin, Plus, Trash2, Star } from 'lucide-react';
+import { CalendarIcon, FileText, CreditCard, ImageIcon, MapPin, Plus, Trash2, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { JobPhotosGallery } from '@/features/jobs/components/JobPhotosGallery';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { apiClient as api } from '@/lib/axios';
@@ -409,9 +410,16 @@ export default function CustomerDetail() {
                     {customer.bookings.map((booking: any) => (
                       <div key={booking.id} className="flex justify-between items-center border-b pb-3 last:border-0 last:pb-0">
                         <div>
-                          <Link to={`/bookings/${booking.id}`} className="font-medium text-sm text-primary hover:underline block">
-                            {booking.booking_id}
-                          </Link>
+                          <div className="flex items-center gap-2">
+                            <Link to={`/bookings/${booking.id}`} className="font-medium text-sm text-primary hover:underline">
+                              {booking.booking_id}
+                            </Link>
+                            {booking.job && (
+                              <Link to={`/jobs/${booking.job.id}`} className="text-xs font-mono text-muted-foreground hover:text-primary hover:underline">
+                                ({booking.job.job_id})
+                              </Link>
+                            )}
+                          </div>
                           <p className="text-xs text-muted-foreground">{new Date(booking.scheduled_date).toLocaleDateString()} - {booking.service_name}</p>
                         </div>
                         <Badge variant="outline">{booking.status}</Badge>
@@ -419,6 +427,47 @@ export default function CustomerDetail() {
                     ))}
                   </div>
                 )}
+              </CardContent>
+            </Card>
+          </Section>
+
+          <Section>
+            <SectionHeader title="Service Photos (Before & After)" />
+            <Card>
+              <CardContent className="p-6">
+                {(() => {
+                  const bookingsWithPhotos = (customer.bookings || []).filter(
+                    (b: any) => b.job?.media && b.job.media.length > 0
+                  );
+                  if (bookingsWithPhotos.length === 0) {
+                    return (
+                      <div className="flex flex-col items-center justify-center py-6 text-center border border-dashed rounded-lg">
+                        <ImageIcon className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                        <p className="text-sm font-medium">No service photos uploaded yet</p>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-6">
+                      {bookingsWithPhotos.map((booking: any) => (
+                        <div key={booking.id} className="space-y-2 border-b pb-5 last:border-0 last:pb-0">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="font-semibold text-slate-800">
+                              <Link to={`/jobs/${booking.job.id}`} className="text-primary hover:underline">
+                                {booking.job.job_id}
+                              </Link>
+                              <span className="text-muted-foreground font-normal"> · {booking.service_name}</span>
+                            </div>
+                            <span className="text-muted-foreground">
+                              {new Date(booking.scheduled_date).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <JobPhotosGallery media={booking.job.media} compact />
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </CardContent>
             </Card>
           </Section>
